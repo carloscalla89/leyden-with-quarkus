@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fraud-detector-native
+  namespace: leyden-bench-apps
+  labels:
+    app: fraud-detector
+    variant: native
+    app.kubernetes.io/part-of: leyden-bench
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: fraud-detector
+      variant: native
+  template:
+    metadata:
+      labels:
+        app: fraud-detector
+        variant: native
+        app.kubernetes.io/part-of: leyden-bench
+      # Sin anotaciones de service mesh.
+    spec:
+      containers:
+        - name: fraud-detector
+          image: system-fraud-detector-service:native
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - secretRef:
+                name: neon-postgres
+          env:
+            - name: QUARKUS_HTTP_HOST
+              value: "0.0.0.0"
+            - name: QUARKUS_HTTP_PORT
+              value: "8080"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 100Mi
+            limits:
+              cpu: 500m
+              memory: 200Mi
+          readinessProbe:
+            httpGet:
+              path: /api/v1/system/fraud-detector-service/q/health/ready
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /api/v1/system/fraud-detector-service/q/health/live
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3

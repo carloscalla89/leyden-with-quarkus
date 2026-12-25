@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: leyden-bench-apps
+  labels:
+    app.kubernetes.io/part-of: leyden-bench
+  # Sin labels de service mesh (istio-injection / istio.io/rev) para que
+  # Istio no inyecte sidecars en los pods de este namespace.

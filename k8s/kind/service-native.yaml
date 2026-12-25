@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: fraud-detector-native
+  namespace: leyden-bench-apps
+  labels:
+    app: fraud-detector
+    variant: native
+    app.kubernetes.io/part-of: leyden-bench
+spec:
+  type: ClusterIP
+  selector:
+    app: fraud-detector
+    variant: native
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
