@@ -29,7 +29,11 @@ leyden-with-quarkus/
 │   ├── architecture-overview.md
 │   ├── components-diagram.md
 │   └── deployment-diagram.md
-├── flyway/sql/                     # Migraciones Flyway compartidas
+├── flyway/                         # Migraciones Flyway compartidas
+│   ├── sql/                        # Scripts SQL versionados (V1__*.sql)
+│   ├── migrate.sh                  # Aplica/inspecciona migraciones (solo Docker)
+│   ├── .env                        # Credenciales Neon (gitignored)
+│   └── README.md
 ├── microservices/
 │   ├── system-fraud-detector-service/  # Microservicio principal (30+ clases, Clean Arch)
 │   │   ├── src/main/java/com/system/frauddetectorservice/
@@ -62,6 +66,12 @@ leyden-with-quarkus/
 ## Commands
 
 ```bash
+# --- Flyway (desde la raiz o flyway/, solo requiere Docker) ---
+./flyway/migrate.sh              # aplica migraciones pendientes contra flyway/.env
+./flyway/migrate.sh info         # estado de las migraciones
+./flyway/migrate.sh validate     # valida migraciones aplicadas
+./flyway/migrate.sh clean        # borra el esquema (pide confirmacion)
+
 # --- Microservicio (desde microservices/system-fraud-detector-service) ---
 ./mvnw quarkus:dev                              # dev local con Dev Services PostgreSQL
 ./mvnw verify -DskipITs=false                   # compilar + integration tests
@@ -124,7 +134,9 @@ por defecto al ejecutar el jar/paquete) y `application-dev.properties` (solo dev
 - **Hibernate**: `schema-management.strategy=none` (el esquema lo gestiona Flyway).
 - **Flyway**: `quarkus.flyway.migrate-at-start=false` en `prod` (migración externa con
   `flyway/sql/`); en `dev` está activo contra Dev Services. El `maven-resources-plugin`
-  copia `flyway/sql/` al classpath en builds locales.
+  copia `flyway/sql/` al classpath en builds locales. Para aplicar migraciones de forma
+  independiente (sin Kind ni CI/CD) existe `flyway/migrate.sh` (solo Docker, credenciales
+  en `flyway/.env`; subcomandos `migrate`, `info`, `validate`, `clean`).
 - **HTTP root-path**: `/api/v1/system/fraud-detector-service` (el health queda bajo
   `<root-path>/q/health/live` y `/ready`).
 - **OpenTelemetry**: exportador OTLP desactivado en dev/prod de contenedores; endpoint

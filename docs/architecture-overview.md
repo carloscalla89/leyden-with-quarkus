@@ -84,9 +84,13 @@ Flujo típico de una petición:
   `DB_URL`, `DB_USER` y `DB_PASSWORD`.
 - Hibernate ORM con `schema-management.strategy=none`: el esquema lo gestiona Flyway.
 - **Migraciones externas**: los scripts SQL viven en `flyway/sql/` (raíz del repo) y
-  se aplican fuera del arranque de la app en perfil `prod`. El
-  `maven-resources-plugin` de cada microservicio las copia al classpath para builds
-  locales, y en `dev` local Flyway puede aplicarlas contra Dev Services.
+  se aplican fuera del arranque de la app en perfil `prod` mediante
+  `flyway/migrate.sh`, un script autónomo que ejecuta la imagen oficial
+  `flyway/flyway:11` con Docker y toma las credenciales de `flyway/.env`
+  (`DB_URL`, `DB_USER`, `DB_PASSWORD`). Subcomandos: `migrate`, `info`, `validate`,
+  `clean`; ver `flyway/README.md`. El `maven-resources-plugin` de cada microservicio
+  copia `flyway/sql/` al classpath para builds locales, y en `dev` local Flyway puede
+  aplicarlas contra Dev Services.
 - Pool perezoso (`initial-size=0`, `min-size=0`, `max-size=5`) para no abrir conexiones
   en el arranque.
 

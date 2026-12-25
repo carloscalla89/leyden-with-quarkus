@@ -1,6 +1,9 @@
 # Credenciales locales de docker-compose (no versionar).
 docker-compose/.env
 
+# Credenciales locales de las migraciones Flyway (no versionar).
+flyway/.env
+
 # Secret generado dinámicamente por k8s/kind/scripts/apply.sh (contiene credenciales de Neon).
 **/secret-neon.yaml
 
