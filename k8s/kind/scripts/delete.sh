@@ -8,5 +8,5 @@ KUBE_CONTEXT="${KUBE_CONTEXT:-kind-k8s-demos-cluster}"
 KUBECTL=(kubectl --context "$KUBE_CONTEXT")
 
 "${KUBECTL[@]}" delete namespace "$NAMESPACE" --ignore-not-found
-rm -f "$SCRIPT_DIR/secret-neon.yaml"
+rm -f "$SCRIPT_DIR/../resources/secret-neon.yaml"
 echo "[delete] Namespace $NAMESPACE eliminado."

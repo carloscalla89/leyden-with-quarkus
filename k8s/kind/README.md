@@ -17,21 +17,24 @@ Los 3 leen `DB_URL`, `DB_USER` y `DB_PASSWORD` del Secret `neon-postgres`.
 
 ```
 k8s/kind/
-├── namespace.yaml               # Namespace leyden-bench-apps (sin labels de mesh)
-├── deployment-leyden.yaml       # Deploy AOT cache
-├── deployment-jvm.yaml          # Deploy fast-jar
-├── deployment-native.yaml       # Deploy native
-├── service-leyden.yaml          # Service ClusterIP :8080
-├── service-jvm.yaml             # Service ClusterIP :8080
-├── service-native.yaml          # Service ClusterIP :8080
-├── kind-load.sh                 # kind load docker-image de las 3 imagenes
-├── apply.sh                     # Carga imagenes + secret + manifests + espera rollout
-├── delete.sh                    # Elimina el namespace completo
-├── port-forward.sh              # Expone los 3 services en localhost:8080/8081/8082
-└── README.md
+├── README.md
+├── resources/                     # Manifiestos Kubernetes
+│   ├── namespace.yaml             # Namespace leyden-bench-apps (sin labels de mesh)
+│   ├── deployment-leyden.yaml     # Deploy AOT cache
+│   ├── deployment-jvm.yaml        # Deploy fast-jar
+│   ├── deployment-native.yaml     # Deploy native
+│   ├── service-leyden.yaml        # Service ClusterIP :8080
+│   ├── service-jvm.yaml           # Service ClusterIP :8080
+│   └── service-native.yaml        # Service ClusterIP :8080
+└── scripts/                       # Scripts de despliegue y operacion
+    ├── kind-load.sh               # kind load docker-image de las 3 imagenes
+    ├── apply.sh                   # Carga imagenes + secret + manifests + espera rollout
+    ├── delete.sh                  # Elimina el namespace completo
+    ├── port-forward.sh            # Expone los 3 services en localhost:8080/8081/8082
+    └── metrics.sh                 # Memoria/CPU asignada y en uso de los pods
 ```
 
-`secret-neon.yaml` **no se versiona**: `apply.sh` lo genera desde
+`resources/secret-neon.yaml` **no se versiona**: `scripts/apply.sh` lo genera desde
 `docker-compose/.env` y lo borra al terminar (está en `.gitignore`).
 
 ## Prerrequisitos
@@ -56,7 +59,7 @@ KIND_CLUSTER=otro-cluster KUBE_CONTEXT=kind-otro-cluster ./apply.sh
 ## Desplegar
 
 ```bash
-cd k8s/kind
+cd k8s/kind/scripts
 ./apply.sh
 ```
 
@@ -64,13 +67,12 @@ cd k8s/kind
 1. Carga las 3 imagenes en Kind (`kind load docker-image`).
 2. Crea/actualiza el namespace `leyden-bench-apps`.
 3. Crea el Secret `neon-postgres` desde `docker-compose/.env`.
-4. Aplica los 3 Deployments y los 3 Services.
+4. Aplica los 3 Deployments y los 3 Services desde `../resources/`.
 5. Espera el rollout de cada Deployment y muestra pods/services.
 
 Para actualizar tras reconstruir una imagen (`docker compose build`), vuelve a
-ejecutar `./apply.sh` (recarga imagenes y aplica). Si cambia el tag habría que
-reiniciar el rollout igualmente lo hace `kubectl apply` al detectar el cambio de
-imagen; si reutilizas el mismo tag, fuerza con:
+ejecutar `./apply.sh` (recarga imagenes y aplica). Si reutilizas el mismo tag,
+fuerza el reinicio con:
 
 ```bash
 kubectl -n leyden-bench-apps rollout restart deployment/fraud-detector-leyden
@@ -86,9 +88,26 @@ kubectl -n leyden-bench-apps get pods --show-labels
 kubectl -n leyden-bench-apps logs deployment/fraud-detector-leyden | grep "started in"
 kubectl -n leyden-bench-apps logs deployment/fraud-detector-jvm    | grep "started in"
 kubectl -n leyden-bench-apps logs deployment/fraud-detector-native | grep "started in"
+```
 
-# Consumo de recursos (requiere metrics-server instalado en el cluster)
-kubectl -n leyden-bench-apps top pods
+## Métricas
+
+```bash
+cd k8s/kind/scripts
+./metrics.sh
+```
+
+Muestra:
+- **Asignación**: CPU/memoria `requests` y `limits` de cada pod (leídos del Deployment).
+- **Uso en vivo**: CPU/memoria reales por pod vía `kubectl top pods` (requiere
+  `metrics-server` en el cluster). Si falta, el script imprime cómo instalarlo en Kind.
+
+Instalación de `metrics-server` en Kind (solo una vez):
+
+```bash
+kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
+kubectl -n kube-system patch deployment metrics-server --type='json' \
+  -p='[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'
 ```
 
 ## Acceso local
@@ -102,7 +121,7 @@ cd docker-compose && docker compose down
 Luego:
 
 ```bash
-cd k8s/kind
+cd k8s/kind/scripts
 ./port-forward.sh
 ```
 
@@ -115,7 +134,7 @@ Health: `GET /api/v1/system/fraud-detector-service/q/health/live` (y `/ready`).
 ## Eliminar
 
 ```bash
-cd k8s/kind
+cd k8s/kind/scripts
 ./delete.sh
 ```
 
