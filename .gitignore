@@ -1,0 +1,11 @@
+# Credenciales locales de docker-compose (no versionar).
+docker-compose/.env
+
+# Secret generado dinámicamente por k8s/kind/apply.sh (contiene credenciales de Neon).
+k8s/kind/secret-neon.yaml
+
+# Patrones comunes en la raíz (defensa en profundidad; los microservicios tienen sus propios .gitignore).
+target/
+.idea/
+*.iml
+.DS_Store

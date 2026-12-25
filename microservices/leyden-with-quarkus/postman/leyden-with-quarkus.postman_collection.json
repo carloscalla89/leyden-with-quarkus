@@ -1,0 +1,515 @@
+{
+  "info": {
+    "_postman_id": "6d0c9f8e-2f0e-4d6e-9a9e-5c3c7f1b2a41",
+    "name": "leyden-with-quarkus",
+    "description": "Coleccion de prueba del microservicio leyden-with-quarkus (Clean Architecture + patron). Todas las rutas exigen el header W3C traceparent; el script de la coleccion genera uno nuevo por peticion.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Happy paths",
+      "item": [
+        {
+          "name": "Crear DummyItem",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('cuerpo GenericResponseDto sin paginacion', function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.statusCode).to.eql(201);",
+                  "    pm.expect(body.data.id).to.be.a('number');",
+                  "    pm.expect(body.data.name).to.eql('Item de prueba');",
+                  "    pm.expect(body).to.not.have.property('currentPage');",
+                  "    pm.expect(body).to.not.have.property('totalPages');",
+                  "    pm.expect(body).to.not.have.property('totalElements');",
+                  "    pm.collectionVariables.set('itemId', body.data.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "traceparent", "value": "{{traceparent}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Item de prueba\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/dummy-items",
+              "host": ["{{baseUrl}}"],
+              "path": ["dummy-items"]
+            }
+          }
+        },
+        {
+          "name": "Obtener DummyItem por id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('cuerpo GenericResponseDto sin paginacion', function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.statusCode).to.eql(200);",
+                  "    pm.expect(body.data.id).to.eql(Number(pm.collectionVariables.get('itemId')));",
+                  "    pm.expect(body).to.not.have.property('currentPage');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "traceparent", "value": "{{traceparent}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dummy-items/{{itemId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["dummy-items", "{{itemId}}"]
+            }
+          }
+        },
+        {
+          "name": "Listar DummyItems (paginado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('cuerpo GenericResponseDto paginado', function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.statusCode).to.eql(200);",
+                  "    pm.expect(body.data).to.be.an('array');",
+                  "    pm.expect(body.currentPage).to.eql(1);",
+                  "    pm.expect(body.totalPages).to.be.a('number');",
+                  "    pm.expect(body.totalElements).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "traceparent", "value": "{{traceparent}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dummy-items?page=1&size=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["dummy-items"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "size", "value": "10" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Validaciones",
+      "item": [
+        {
+          "name": "Crear con nombre en blanco",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('ErrorResponseDto con errors[]', function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.eql(400);",
+                  "    pm.expect(body.errors).to.be.an('array').that.is.not.empty;",
+                  "    pm.expect(body.errors[0].field).to.eql('name');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "traceparent", "value": "{{traceparent}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/dummy-items",
+              "host": ["{{baseUrl}}"],
+              "path": ["dummy-items"]
+            }
+          }
+        },
+        {
+          "name": "Crear sin body",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('ErrorResponseDto', function () {",
+                  "    pm.expect(pm.response.json().status).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "traceparent", "value": "{{traceparent}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dummy-items",
+              "host": ["{{baseUrl}}"],
+              "path": ["dummy-items"]
+            }
+          }
+        },
+        {
+          "name": "Obtener con id no positivo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('ErrorResponseDto', function () {",
+                  "    pm.expect(pm.response.json().status).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "traceparent", "value": "{{traceparent}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dummy-items/0",
+              "host": ["{{baseUrl}}"],
+              "path": ["dummy-items", "0"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Paginacion",
+      "item": [
+        {
+          "name": "Segunda pagina (size=1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('pagina solicitada', function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.currentPage).to.eql(2);",
+                  "    pm.expect(body.data.length).to.be.at.most(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "traceparent", "value": "{{traceparent}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dummy-items?page=2&size=1",
+              "host": ["{{baseUrl}}"],
+              "path": ["dummy-items"],
+              "query": [
+                { "key": "page", "value": "2" },
+                { "key": "size", "value": "1" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Size mayor a 100",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('ErrorResponseDto', function () {",
+                  "    pm.expect(pm.response.json().status).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "traceparent", "value": "{{traceparent}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dummy-items?size=101",
+              "host": ["{{baseUrl}}"],
+              "path": ["dummy-items"],
+              "query": [
+                { "key": "size", "value": "101" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Page cero",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('ErrorResponseDto', function () {",
+                  "    pm.expect(pm.response.json().status).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "traceparent", "value": "{{traceparent}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dummy-items?page=0",
+              "host": ["{{baseUrl}}"],
+              "path": ["dummy-items"],
+              "query": [
+                { "key": "page", "value": "0" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Trazabilidad",
+      "item": [
+        {
+          "name": "Sin header traceparent",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.remove('traceparent');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('ErrorResponseDto', function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.eql(400);",
+                  "    pm.expect(body.message).to.include('traceparent');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "traceparent", "value": "{{traceparent}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dummy-items/{{itemId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["dummy-items", "{{itemId}}"]
+            }
+          }
+        },
+        {
+          "name": "Hex en mayusculas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "traceparent",
+                "value": "00-4BF92F3577B34DA6A3CE929D0E0E4736-00F067AA0BA902B7-01",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dummy-items/{{itemId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["dummy-items", "{{itemId}}"]
+            }
+          }
+        },
+        {
+          "name": "trace-id en ceros",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "traceparent",
+                "value": "00-00000000000000000000000000000000-00f067aa0ba902b7-01",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dummy-items/{{itemId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["dummy-items", "{{itemId}}"]
+            }
+          }
+        },
+        {
+          "name": "Version ff",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "traceparent",
+                "value": "ff-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dummy-items/{{itemId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["dummy-items", "{{itemId}}"]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const hex = function (largo) {",
+          "    let out = '';",
+          "    for (let i = 0; i < largo; i++) {",
+          "        out += Math.floor(Math.random() * 16).toString(16);",
+          "    }",
+          "    return out;",
+          "};",
+          "const traceId = hex(32);",
+          "const spanId = hex(16);",
+          "pm.variables.set('traceparent', '00-' + traceId + '-' + spanId + '-01');",
+          "console.log('traceparent generado -> trace_id=' + traceId);"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/incoda/api/v1/leyden-with-quarkus"
+    },
+    {
+      "key": "traceparent",
+      "value": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+    },
+    {
+      "key": "itemId",
+      "value": "1"
+    }
+  ]
+}

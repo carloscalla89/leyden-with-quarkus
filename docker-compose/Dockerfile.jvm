@@ -1,0 +1,37 @@
+# =============================================================================
+# ETAPA 1: Builder - Maven + Temurin 25 (fast-jar)
+# =============================================================================
+FROM maven:3.9.11-eclipse-temurin-25 AS builder
+
+WORKDIR /usr/src/app
+
+# 1. Pom primero para cachear dependencias.
+COPY pom.xml .
+RUN mvn -B dependency:go-offline
+
+# 2. Codigo fuente.
+COPY src src
+
+# 3. Empaquetamos (fast-jar clasico, sin AOT ni native).
+RUN mvn -B package -DskipTests
+
+# =============================================================================
+# ETAPA 2: Runtime - UBI9 OpenJDK 25 + run-java.sh
+# run-java.sh aporta tuning de memoria/GC y respeta JAVA_OPTS_APPEND.
+# =============================================================================
+FROM registry.access.redhat.com/ubi9/openjdk-25-runtime:1.24
+
+ENV LANGUAGE='en_US:en'
+
+COPY --from=builder --chown=185 /usr/src/app/target/quarkus-app/lib/ /deployments/lib/
+COPY --from=builder --chown=185 /usr/src/app/target/quarkus-app/*.jar /deployments/
+COPY --from=builder --chown=185 /usr/src/app/target/quarkus-app/app/ /deployments/app/
+COPY --from=builder --chown=185 /usr/src/app/target/quarkus-app/quarkus/ /deployments/quarkus/
+
+EXPOSE 8080
+USER 185
+
+ENV JAVA_OPTS_APPEND="-Dquarkus.http.host=0.0.0.0 -Djava.util.logging.manager=org.jboss.logmanager.LogManager"
+ENV JAVA_APP_JAR="/deployments/quarkus-run.jar"
+
+ENTRYPOINT [ "/opt/jboss/container/java/run/run-java.sh" ]

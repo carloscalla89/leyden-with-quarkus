@@ -1,0 +1,70 @@
+services:
+  # Variante 1: Project Leyden (AOT cache) - puerto 8080
+  leyden:
+    build:
+      context: ../microservices/system-fraud-detector-service
+      dockerfile: ../../docker-compose/Dockerfile.leyden
+    image: system-fraud-detector-service:leyden
+    container_name: fraud-detector-leyden
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
+    environment:
+      QUARKUS_HTTP_HOST: 0.0.0.0
+      QUARKUS_HTTP_PORT: 8080
+    healthcheck:
+      # El endpoint de health se sirve bajo el root-path de la app.
+      test:
+        - CMD
+        - bash
+        - -c
+        - 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf "GET /api/v1/system/fraud-detector-service/q/health/live HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n" >&3 && grep -q "200 OK" <&3'
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  # Variante 2: JVM clasica (fast-jar + run-java.sh) - puerto 8081
+  jvm:
+    build:
+      context: ../microservices/system-fraud-detector-service
+      dockerfile: ../../docker-compose/Dockerfile.jvm
+    image: system-fraud-detector-service:jvm
+    container_name: fraud-detector-jvm
+    ports:
+      - "8081:8080"
+    env_file:
+      - .env
+    environment:
+      QUARKUS_HTTP_HOST: 0.0.0.0
+      QUARKUS_HTTP_PORT: 8080
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf "GET /api/v1/system/fraud-detector-service/q/health/live HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n" >&3 && grep -q "200 OK" <&3'
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
+
+  # Variante 3: Native Image con Oracle GraalVM CE 25 - puerto 8082
+  # La micro-image runtime no trae shell, por eso no tiene healthcheck.
+  native:
+    build:
+      context: ../microservices/system-fraud-detector-service
+      dockerfile: ../../docker-compose/Dockerfile.native
+    image: system-fraud-detector-service:native
+    container_name: fraud-detector-native
+    ports:
+      - "8082:8080"
+    env_file:
+      - .env
+    environment:
+      QUARKUS_HTTP_HOST: 0.0.0.0
+      QUARKUS_HTTP_PORT: 8080
+    restart: unless-stopped

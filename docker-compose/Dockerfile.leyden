@@ -1,0 +1,57 @@
+# =============================================================================
+# ETAPA 1: Builder - empaqueta con Project Leyden AOT cache (JDK 25)
+# Usa el Mismo build de Temurin que el runtime (25.0.5.1+2): el cache AOT exige
+# exactamente el mismo JDK. Maven se aporta con el wrapper del proyecto.
+# =============================================================================
+FROM eclipse-temurin:25.0.5.1_2-jdk-noble AS builder
+
+WORKDIR /usr/src/app
+
+# Herramientas para que mvnw descargue/descomprima la distribucion (y valide su SHA).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl unzip \
+    && rm -rf /var/lib/apt/lists/*
+
+# 1. Maven Wrapper + pom para cachear dependencias.
+#    sed: el properties viene con CRLF de Windows y en Linux invalida la validacion SHA-256.
+COPY mvnw .
+COPY .mvn .mvn
+COPY pom.xml .
+RUN sed -i 's/\r$//' .mvn/wrapper/maven-wrapper.properties \
+    && chmod +x mvnw \
+    && ./mvnw -B dependency:go-offline
+
+# 2. Codigo fuente (incluye los *IT que hacen de training run del AOT cache).
+COPY src src
+
+# 3. Build con AOT habilitado: los integration tests entrenan el cache.
+#    - La migracion Flyway es externa: el build no necesita conexion a la BD.
+#    - Dev Services se desactiva porque el builder no tiene Docker (los IT no usan BD).
+RUN QUARKUS_DATASOURCE_DEVSERVICES_ENABLED=false ./mvnw -B verify \
+    -Dquarkus.package.jar.aot.enabled=true \
+    -Dquarkus.package.jar.aot.phase=integration-tests \
+    -DskipITs=false
+
+# =============================================================================
+# ETAPA 2: Runtime - MISMO JDK 25 que entreno el cache
+# Se usa la imagen -jdk (no -jre): la variante -jre es un jlink con un
+# /opt/java/openjdk/lib/modules distinto, y Leyden rechaza el app.aot por
+# "lib/modules size has changed".
+# =============================================================================
+FROM eclipse-temurin:25.0.5.1_2-jdk-noble
+
+WORKDIR /deployments
+
+ENV LANGUAGE='en_US:en'
+
+COPY --from=builder --chown=1001:1001 /usr/src/app/target/quarkus-app/lib/ /deployments/lib/
+COPY --from=builder --chown=1001:1001 /usr/src/app/target/quarkus-app/*.jar /deployments/
+COPY --from=builder --chown=1001:1001 /usr/src/app/target/quarkus-app/app/ /deployments/app/
+COPY --from=builder --chown=1001:1001 /usr/src/app/target/quarkus-app/quarkus/ /deployments/quarkus/
+COPY --from=builder --chown=1001:1001 /usr/src/app/target/quarkus-app/app.aot /deployments/app.aot
+
+EXPOSE 8080
+USER 1001
+
+# -XX:AOTCache carga el cache entrenado en build; -Xlog:aot registra si se abrio.
+ENTRYPOINT ["java", "-XX:AOTCache=/deployments/app.aot", "-Xlog:aot", "-Dquarkus.http.host=0.0.0.0", "-jar", "/deployments/quarkus-run.jar"]

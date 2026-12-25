@@ -1,0 +1,24 @@
+package com.incoda.leydenwithquarkus.domain.service;
+
+import com.system.frauddetectorservice.domain.model.FraudRuleMatch;
+import com.system.frauddetectorservice.domain.model.TransactionEvent;
+
+import java.util.List;
+import java.util.Optional;
+
+// Servicio de dominio puro: sin framework, testeable sin Quarkus.
+public class FraudRuleEngine {
+
+    private final List<FraudRule> rules;
+
+    public FraudRuleEngine(List<FraudRule> rules) {
+        this.rules = List.copyOf(rules);
+    }
+
+    public List<FraudRuleMatch> evaluate(TransactionEvent event) {
+        return rules.stream()
+                .map(rule -> rule.evaluate(event))
+                .flatMap(Optional::stream)
+                .toList();
+    }
+}
